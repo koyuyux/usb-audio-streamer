@@ -1,6 +1,10 @@
-# PC-to-Phone USB Audio Streamer
+<div align="center">
+  <img src="docs/assets/lion-preview.png" alt="Mascote do USB Audio Streamer" width="160" />
 
-Use o seu smartphone Android conectado via cabo USB como caixa de som de baixa latência para um PC com Windows.
+  <h1>PC-to-Phone USB Audio Streamer</h1>
+
+  <p>Use o seu smartphone Android conectado via cabo USB como caixa de som de baixa latência para um PC com Windows.</p>
+</div>
 
 O áudio do sistema é capturado via **WASAPI Loopback** (`PyAudioWPatch`), transmitido em PCM bruto sobre **WebSocket** através de um túnel USB (`adb reverse`), e reproduzido no navegador do celular com **Web Audio API** + **AudioWorklet** (buffer circular/ring buffer).
 
