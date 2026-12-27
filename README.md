@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/lion-preview.png" alt="Mascote do USB Audio Streamer" width="160" />
+  <img src="docs/assets/lion-mascot.png" alt="Mascote do USB Audio Streamer" width="160" />
 
   <h1>PC-to-Phone USB Audio Streamer</h1>
 
