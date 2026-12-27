@@ -3,312 +3,924 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f1115" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#cdefdc" id="themeColorMeta" />
   <title>USB Audio Streamer</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("usb-audio-theme");
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #0f1115;
-      --surface: #171a21;
-      --surface-elevated: #1f242e;
-      --border: #2a3140;
-      --text: #eef1f6;
-      --muted: #9aa4b2;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --danger: #ef4444;
-      --danger-hover: #dc2626;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --radius: 16px;
+      color-scheme: light;
+      /* Paleta clara inspirada na referência BitePal + mascote leão */
+      --mint-top: #cdefdc;
+      --mint-mid: #def5e8;
+      --mint-soft: #eefaf3;
+      --halo-white: rgba(255, 255, 255, 0.58);
+
+      --surface: #ffffff;
+      --surface-hover: #f8fbf9;
+      --surface-soft: #f5f8f6;
+      --border: #e3ebe6;
+
+      --ink: #161d19;
+      --ink-soft: #5f6f66;
+      --ink-muted: #8a9990;
+
+      --pill-dark: #151a17;
+      --pill-dark-hover: #242d28;
+      --pill-dark-text: #ffffff;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+
+      /* Cores semânticas (amarelo / azul / verde) */
+      --amber: #f5b83d;
+      --blue: #3b82f6;
+      --green: #22a85a;
+
+      --track: #e6eee9;
+      --mute-active-bg: #fee2e2;
+      --mute-active-border: #fecaca;
+      --status-connected-text: #15803d;
+      --status-reconnecting-text: #b45309;
+
+      --shadow-card: 0 12px 32px rgba(20, 48, 32, 0.08);
+      --shadow-soft: 0 6px 18px rgba(20, 48, 32, 0.07);
+      --shadow-pill: 0 14px 30px rgba(15, 26, 20, 0.24);
+
+      --radius-card: 28px;
+      --radius-bubble: 24px;
+      --radius-pill: 999px;
+      --target-size: 44px;
+
+      accent-color: var(--green);
     }
 
-    * {
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --mint-top: #0d1713;
+      --mint-mid: #111f1a;
+      --mint-soft: #14241e;
+      --halo-white: rgba(56, 189, 122, 0.14);
+
+      --surface: #1b2b24;
+      --surface-hover: #23372e;
+      --surface-soft: #22352d;
+      --border: #2c4338;
+
+      --ink: #eef7f2;
+      --ink-soft: #a9beb3;
+      --ink-muted: #7f968a;
+
+      --pill-dark: #22c55e;
+      --pill-dark-hover: #16a34a;
+      --pill-dark-text: #07190f;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+
+      --track: #2a4036;
+      --mute-active-bg: rgba(239, 68, 68, 0.2);
+      --mute-active-border: rgba(239, 68, 68, 0.45);
+      --status-connected-text: #4ade80;
+      --status-reconnecting-text: #fbbf24;
+
+      --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.36);
+      --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.28);
+      --shadow-pill: 0 14px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    }
+
+    html {
+      scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
     }
 
     body {
-      min-height: 100svh;
-      background: radial-gradient(circle at top, #171d29 0%, var(--bg) 55%);
-      color: var(--text);
+      margin: 0;
+      min-block-size: 100svh;
+      background: linear-gradient(180deg, var(--mint-top) 0%, var(--mint-mid) 36%, var(--mint-soft) 100%);
+      color: var(--ink);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+      overflow-wrap: break-word;
+      overscroll-behavior-y: contain;
+      padding-top: max(12px, env(safe-area-inset-top, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
       display: flex;
-      align-items: center;
       justify-content: center;
-      padding: 20px;
-      line-height: 1.4;
     }
 
-    .app-card {
-      width: 100%;
-      max-width: 440px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    .app-shell {
+      container: app / inline-size;
+      inline-size: 100%;
+      max-inline-size: 440px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 16px;
     }
 
-    header {
+    /* Top Bar estilo BitePal */
+    .top-bar {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
+      padding-block: 4px;
     }
 
-    .title-group h1 {
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+    .circle-btn {
+      inline-size: var(--target-size);
+      block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      min-block-size: var(--target-size);
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    .title-group p {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-top: 2px;
+    .circle-btn:hover {
+      background: var(--surface-hover);
     }
 
-    .status-badge {
+    .circle-btn:active {
+      transform: scale(0.95);
+    }
+
+    .circle-btn:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .circle-btn[aria-pressed="true"] {
+      background: var(--mute-active-bg);
+      color: var(--danger);
+      border-color: var(--mute-active-border);
+    }
+
+    .top-actions {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+
+    .icon {
+      inline-size: 20px;
+      block-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .top-title {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      text-align: center;
+    }
+
+    .top-title h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+
+    .status-line {
+      margin-top: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.8rem;
       font-weight: 600;
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      white-space: nowrap;
-      transition: border-color 0.2s ease, color 0.2s ease;
+      color: var(--ink-soft);
     }
 
     .status-dot {
-      width: 8px;
-      height: 8px;
+      inline-size: 8px;
+      block-size: 8px;
       border-radius: 50%;
       background: var(--danger);
       flex-shrink: 0;
     }
 
-    .status-badge[data-state="connected"] {
-      color: #86efac;
-      border-color: rgba(34, 197, 94, 0.45);
+    .status-line[data-state="connected"] {
+      color: var(--status-connected-text);
     }
 
-    .status-badge[data-state="connected"] .status-dot {
-      background: var(--ok);
-      box-shadow: 0 0 8px var(--ok);
+    .status-line[data-state="connected"] .status-dot {
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(34, 168, 90, 0.22);
     }
 
-    .status-badge[data-state="reconnecting"] {
-      color: #fde68a;
-      border-color: rgba(245, 158, 11, 0.45);
+    .status-line[data-state="reconnecting"] {
+      color: var(--status-reconnecting-text);
     }
 
-    .status-badge[data-state="reconnecting"] .status-dot {
-      background: var(--warn);
+    .status-line[data-state="reconnecting"] .status-dot {
+      background: var(--amber);
       animation: pulse 1.2s ease-in-out infinite;
     }
 
-    .status-badge[data-state="disconnected"] {
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.35);
+    .status-line[data-state="disconnected"] {
+      color: var(--ink-soft);
     }
 
     @keyframes pulse {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
+      50% { opacity: 0.4; transform: scale(0.82); }
     }
 
-    .primary-btn {
-      width: 100%;
-      min-height: 54px;
-      border: none;
-      border-radius: 12px;
-      background: var(--accent);
-      color: #ffffff;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.15s ease, transform 0.1s ease;
-      -webkit-tap-highlight-color: transparent;
+    /* Hero Stage: Halo circular + Balão de fala + Mascote Leão */
+    .hero-stage {
+      position: relative;
+      padding: 14px 0 8px;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
     }
 
-    .primary-btn:hover {
-      background: var(--accent-hover);
+    .hero-stage::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 50%;
+      inset-block-start: 50%;
+      inline-size: 230px;
+      block-size: 230px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--halo-white) 0%, rgba(255, 255, 255, 0.14) 68%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
     }
 
-    .primary-btn:active {
-      transform: scale(0.985);
+    .mascot-wrap {
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+      inline-size: 106px;
+      block-size: 106px;
     }
 
-    .primary-btn:focus-visible {
-      outline: 2px solid #93c5fd;
-      outline-offset: 2px;
+    .mascot-ring {
+      inline-size: 100%;
+      block-size: 100%;
+      border-radius: 50%;
+      border: 4px solid var(--surface);
+      background: #e5e5e5;
+      box-shadow: 0 12px 26px rgba(22, 29, 25, 0.16);
+      overflow: hidden;
+      display: block;
     }
 
-    .primary-btn[data-active="true"] {
-      background: var(--danger);
+    .mascot-ring img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+      object-position: center 42%;
+      display: block;
+      transform: scale(1.06);
     }
 
-    .primary-btn[data-active="true"]:hover {
-      background: var(--danger-hover);
+    .hero-stage[data-playing="true"] .mascot-ring {
+      animation: bob 1.8s ease-in-out infinite;
     }
 
-    .control-block {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
+    @keyframes bob {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(-1.5deg); }
+    }
+
+    .music-note {
+      position: absolute;
+      color: var(--ink);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .note-1 {
+      top: -10px;
+      right: 2px;
+      width: 18px;
+      height: 18px;
+    }
+
+    .note-2 {
+      top: 12px;
+      left: -8px;
+      width: 14px;
+      height: 14px;
+    }
+
+    .hero-stage[data-playing="true"] .music-note {
+      opacity: 0.85;
+      animation: floatNote 2.4s ease-in-out infinite;
+    }
+
+    .hero-stage[data-playing="true"] .note-2 {
+      animation-delay: 0.9s;
+    }
+
+    @keyframes floatNote {
+      0%, 100% { transform: translateY(0) scale(0.95); opacity: 0.5; }
+      50% { transform: translateY(-8px) scale(1.08); opacity: 1; }
+    }
+
+    .speech-bubble {
+      position: relative;
+      z-index: 1;
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      background: var(--surface);
+      border-radius: var(--radius-bubble);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      left: -7px;
+      bottom: 18px;
+      width: 16px;
+      height: 16px;
+      background: var(--surface);
+      border-radius: 3px;
+      transform: rotate(45deg);
+    }
+
+    .speech-text {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.35;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    .speech-text[data-kind="warn"] {
+      color: var(--status-reconnecting-text);
+    }
+
+    .speech-text[data-kind="error"] {
+      color: var(--danger);
+    }
+
+    /* Card principal branco arredondado */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-card);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 16px;
     }
 
-    .volume-header {
+    .card-head {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      font-size: 0.9rem;
-    }
-
-    .volume-header label {
-      font-weight: 500;
-    }
-
-    .volume-value {
-      font-variant-numeric: tabular-nums;
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      height: 6px;
-      cursor: pointer;
-    }
-
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      justify-content: space-between;
       gap: 10px;
     }
 
-    .metric {
-      background: var(--surface-elevated);
+    .card-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .soft-pill {
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      background: var(--surface-soft);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
-    .metric-label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
+    .hero-metric {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: -6px;
     }
 
-    .metric-value {
-      margin-top: 4px;
+    .hero-number {
+      font-size: 2.3rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .hero-unit {
       font-size: 1rem;
       font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* Barra segmentada colorida (amarelo / azul / verde) */
+    .segmented-bar {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 0.9fr;
+      gap: 5px;
+      block-size: 10px;
+    }
+
+    .seg {
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .seg-fill {
+      inline-size: 100%;
+      block-size: 100%;
+      border-radius: inherit;
+      transform-origin: left center;
+      transition: transform 0.1s linear;
+    }
+
+    .seg-amber .seg-fill {
+      background: var(--amber);
+      transform: scaleX(0);
+    }
+
+    .seg-blue .seg-fill {
+      background: var(--blue);
+      transform: scaleX(0);
+    }
+
+    .seg-green .seg-fill {
+      background: var(--green);
+      transform: scaleX(1);
+    }
+
+    /* 3 colunas estilo Carbs / Fats / Proteins */
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .macro-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-inline-size: 0;
+    }
+
+    .macro-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .letter-badge {
+      inline-size: 20px;
+      block-size: 20px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .badge-amber { background: var(--amber); color: #3a2600; }
+    .badge-blue { background: var(--blue); }
+    .badge-green { background: var(--green); }
+
+    .macro-value {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink);
       font-variant-numeric: tabular-nums;
+      overflow-wrap: break-word;
     }
 
-    .metric-wide {
-      grid-column: span 2;
+    .card-divider {
+      block-size: 1px;
+      background: var(--border);
+      margin-block: 2px;
     }
 
-    .device-name {
-      font-size: 0.85rem;
-      color: var(--text);
+    .device-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-inline-size: 0;
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+    }
+
+    .device-row strong {
+      color: var(--ink);
+      font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      min-inline-size: 0;
     }
 
-    .notice {
-      font-size: 0.82rem;
-      color: var(--muted);
-      text-align: center;
-      min-height: 1.2em;
+    /* Card de Volume */
+    .volume-card {
+      gap: 8px;
+      padding: 18px 20px 14px;
     }
 
-    .notice[data-kind="warn"] {
-      color: #fde68a;
+    .volume-value {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
     }
 
-    .notice[data-kind="error"] {
-      color: #fca5a5;
+    /* Native range slider estilizado */
+    input[type="range"].volume-slider {
+      --slider-track-size: 0.56rem;
+      --slider-thumb-size: 1.5rem;
+      --slider-track-radius: 999px;
+      --slider-thumb-radius: 50%;
+      --slider-track-color: var(--track);
+      --slider-fill-color: var(--green);
+      --slider-thumb-color: var(--surface);
+      --slider-direction: to right;
+
+      --attr-min: attr(min type(<number>), 0);
+      --attr-max: attr(max type(<number>), 150);
+      --control-value: attr(value type(<number>), 100);
+      --slider-progress: calc(
+        progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
+      );
+
+      appearance: none;
+      -webkit-appearance: none;
+      inline-size: 100%;
+      block-size: 2.75rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    @supports not (opacity: progress(1, 0, 100)) {
+      input[type="range"].volume-slider {
+        --slider-progress: calc(
+          (var(--control-value) - var(--attr-min)) /
+          (var(--attr-max) - var(--attr-min)) * 100%
+        );
+      }
+    }
+
+    input[type="range"].volume-slider:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+      border-radius: 8px;
+    }
+
+    input[type="range"].volume-slider::-webkit-slider-runnable-track {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: linear-gradient(
+        var(--slider-direction),
+        var(--slider-fill-color) var(--slider-progress),
+        var(--slider-track-color) var(--slider-progress)
+      );
+    }
+
+    input[type="range"].volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+      border: 3px solid var(--green);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+      box-shadow: 0 3px 10px rgba(20, 48, 32, 0.22);
+    }
+
+    input[type="range"].volume-slider::-moz-range-track {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-track-color);
+    }
+
+    input[type="range"].volume-slider::-moz-range-progress {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-fill-color);
+    }
+
+    input[type="range"].volume-slider::-moz-range-thumb {
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border: 3px solid var(--green);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+      box-shadow: 0 3px 10px rgba(20, 48, 32, 0.22);
+    }
+
+    /* Botão flutuante em pílula escura (como o "✓ Done" da referência) */
+    .floating-cta-wrap {
+      position: fixed;
+      inset-inline: 0;
+      inset-block-end: 0;
+      display: flex;
+      justify-content: center;
+      padding: 12px 16px max(18px, env(safe-area-inset-bottom, 0px));
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .cta-pill {
+      pointer-events: auto;
+      min-inline-size: 210px;
+      min-block-size: 56px;
+      padding: 14px 28px;
+      border: none;
+      border-radius: var(--radius-pill);
+      background: var(--pill-dark);
+      color: var(--pill-dark-text);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      box-shadow: var(--shadow-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .cta-pill:hover {
+      background: var(--pill-dark-hover);
+    }
+
+    .cta-pill:active {
+      transform: scale(0.96);
+    }
+
+    .cta-pill:focus-visible {
+      outline: 3px solid var(--green);
+      outline-offset: 3px;
+    }
+
+    .cta-pill[data-active="true"] {
+      background: var(--danger);
+    }
+
+    .cta-pill[data-active="true"]:hover {
+      background: var(--danger-hover);
+    }
+
+    @container app (inline-size < 320px) {
+      .macro-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .mascot-wrap {
+        inline-size: 86px;
+        block-size: 86px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
 <body>
-  <main class="app-card">
-    <header>
-      <div class="title-group">
+  <div class="app-shell">
+    <!-- Top bar -->
+    <header class="top-bar">
+      <button
+        id="muteBtn"
+        class="circle-btn"
+        type="button"
+        aria-label="Silenciar áudio"
+        aria-pressed="false"
+      >
+        <!-- Ícone inverso do estado atual: quando o som está ativo, mostra o ícone de mudo; quando mudo, mostra o ícone de som -->
+        <svg id="iconVolMuted" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+          <line x1="22" y1="9" x2="16" y2="15" />
+          <line x1="16" y1="9" x2="22" y2="15" />
+        </svg>
+        <svg id="iconVolOn" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+      </button>
+
+      <div class="top-title">
         <h1>USB Audio Streamer</h1>
-        <p>PC Windows &rarr; Smartphone via USB</p>
+        <div id="statusBadge" class="status-line" data-state="disconnected" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusText">Desconectado</span>
+        </div>
       </div>
-      <div id="statusBadge" class="status-badge" data-state="disconnected" role="status" aria-live="polite">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span id="statusText">Desconectado</span>
+
+      <div class="top-actions">
+        <button
+          id="themeBtn"
+          class="circle-btn"
+          type="button"
+          aria-label="Ativar modo escuro"
+          aria-pressed="false"
+        >
+          <svg id="iconMoon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <svg id="iconSun" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        </button>
+
+        <button
+          id="resetBtn"
+          class="circle-btn"
+          type="button"
+          aria-label="Reiniciar buffer de áudio"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+        </button>
       </div>
     </header>
 
-    <button id="toggleBtn" class="primary-btn" type="button" data-active="false">
-      Iniciar Áudio
-    </button>
+    <!-- Hero stage: Leão mascote + balão de fala -->
+    <section id="heroStage" class="hero-stage" data-playing="false" aria-label="Status do mascote">
+      <div class="mascot-wrap">
+        <span class="mascot-ring">
+          <img src="/static/lion-mascot.jpg" alt="Mascote leão usando fones de ouvido" />
+        </span>
+        <svg class="music-note note-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l12-2v13" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="18" cy="16" r="3" />
+        </svg>
+        <svg class="music-note note-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l8-1.5" />
+          <circle cx="6" cy="18" r="3" />
+        </svg>
+      </div>
 
-    <section class="control-block" aria-label="Controle de volume">
-      <div class="volume-header">
-        <label for="volumeSlider">Volume local</label>
+      <div class="speech-bubble">
+        <p id="noticeText" class="speech-text" aria-live="polite">
+          Pronto pro som! Toque em Iniciar Áudio para ouvir o PC pelo cabo USB.
+        </p>
+      </div>
+    </section>
+
+    <!-- Card principal de telemetria (layout estilo BitePal) -->
+    <section class="card" aria-label="Telemetria do fluxo de áudio">
+      <div class="card-head">
+        <span class="card-label">Buffer &amp; telemetria</span>
+        <span id="meterDbValue" class="soft-pill">-- dB</span>
+      </div>
+
+      <div class="hero-metric">
+        <span id="bufferValue" class="hero-number">-- ms</span>
+        <span class="hero-unit">latência</span>
+      </div>
+
+      <div class="segmented-bar" aria-hidden="true">
+        <div class="seg seg-amber">
+          <div id="meterFill" class="seg-fill"></div>
+        </div>
+        <div class="seg seg-blue">
+          <div id="bufferFill" class="seg-fill"></div>
+        </div>
+        <div class="seg seg-green">
+          <div id="healthFill" class="seg-fill"></div>
+        </div>
+      </div>
+
+      <div class="macro-grid">
+        <div class="macro-item">
+          <div class="macro-head">
+            <span class="letter-badge badge-amber" aria-hidden="true">T</span>
+            <span>Taxa</span>
+          </div>
+          <span id="sampleRateValue" class="macro-value">-- Hz</span>
+        </div>
+
+        <div class="macro-item">
+          <div class="macro-head">
+            <span class="letter-badge badge-blue" aria-hidden="true">F</span>
+            <span>Formato</span>
+          </div>
+          <span id="formatValue" class="macro-value">--</span>
+        </div>
+
+        <div class="macro-item">
+          <div class="macro-head">
+            <span class="letter-badge badge-green" aria-hidden="true">Q</span>
+            <span>Quedas</span>
+          </div>
+          <span id="healthValue" class="macro-value">0 / 0</span>
+        </div>
+      </div>
+
+      <div class="card-divider" aria-hidden="true"></div>
+
+      <div class="device-row">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+        </svg>
+        <strong id="deviceValue">Aguardando handshake...</strong>
+      </div>
+    </section>
+
+    <!-- Card secundário de volume -->
+    <section class="card volume-card" aria-label="Controle de volume local">
+      <div class="card-head">
+        <label for="volumeSlider" class="card-label">Volume local</label>
         <span id="volumeValue" class="volume-value">100%</span>
       </div>
       <input
         id="volumeSlider"
+        class="volume-slider"
         type="range"
         min="0"
         max="150"
         value="100"
         step="1"
+        aria-valuetext="100%"
         aria-describedby="volumeValue"
       />
     </section>
+  </div>
 
-    <section class="telemetry-grid" aria-label="Telemetria do fluxo de áudio">
-      <div class="metric">
-        <div class="metric-label">Taxa de amostragem</div>
-        <div id="sampleRateValue" class="metric-value">-- Hz</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">Buffer atual</div>
-        <div id="bufferValue" class="metric-value">-- ms</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">Formato / Canais</div>
-        <div id="formatValue" class="metric-value">--</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">Underruns / Quedas</div>
-        <div id="healthValue" class="metric-value">0 / 0</div>
-      </div>
-      <div class="metric metric-wide">
-        <div class="metric-label">Dispositivo de origem</div>
-        <div id="deviceValue" class="metric-value device-name">Aguardando handshake...</div>
-      </div>
-    </section>
-
-    <p id="noticeText" class="notice" aria-live="polite">
-      Toque em &ldquo;Iniciar Áudio&rdquo; para desbloquear a reprodução no navegador.
-    </p>
-  </main>
+  <!-- Botão flutuante em pílula escura -->
+  <div class="floating-cta-wrap">
+    <button id="toggleBtn" class="cta-pill" type="button" data-active="false">
+      <svg id="toggleIconPlay" class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z" />
+      </svg>
+      <svg id="toggleIconStop" class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+        <rect x="6" y="6" width="12" height="12" rx="2.5" />
+      </svg>
+      <span id="toggleBtnLabel">Iniciar Áudio</span>
+    </button>
+  </div>
 
   <script src="/static/app.js" defer></script>
 </body>

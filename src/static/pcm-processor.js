@@ -168,6 +168,7 @@ class PcmRingBufferProcessor extends AudioWorkletProcessor {
     this.isPrimed = false;
     this.underrunCount = 0;
     this.lastSamples = [0, 0];
+    this.peakLevel = 0;
 
     this.framesSinceReport = 0;
     this.reportIntervalFrames = Math.max(128, Math.round(sampleRate * 0.15));
@@ -247,7 +248,12 @@ class PcmRingBufferProcessor extends AudioWorkletProcessor {
     for (let ch = 0; ch < output.length; ch++) {
       const channelData = output[ch];
       for (let i = 0; i < framesRead; i++) {
-        channelData[i] *= gainValue;
+        const sample = channelData[i] * gainValue;
+        channelData[i] = sample;
+        const abs = sample < 0 ? -sample : sample;
+        if (abs > this.peakLevel) {
+          this.peakLevel = abs;
+        }
       }
       if (framesRead < outFrames && framesRead > 0) {
         const last = channelData[framesRead - 1];
@@ -277,6 +283,8 @@ class PcmRingBufferProcessor extends AudioWorkletProcessor {
 
     const bufferedFrames = this.ringBuffer.availableFrames;
     const bufferedMs = (bufferedFrames / this.streamSampleRate) * 1000.0;
+    const peak = Math.min(1.0, this.peakLevel);
+    this.peakLevel = 0;
 
     this.port.postMessage({
       type: "telemetry",
@@ -286,6 +294,7 @@ class PcmRingBufferProcessor extends AudioWorkletProcessor {
       underruns: this.underrunCount,
       overflows: this.ringBuffer.overflowCount,
       isPrimed: this.isPrimed,
+      peakLevel: peak,
     });
   }
 }
