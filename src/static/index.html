@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1115" />
+  <title>USB Audio Streamer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-elevated: #1f242e;
+      --border: #2a3140;
+      --text: #eef1f6;
+      --muted: #9aa4b2;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100svh;
+      background: radial-gradient(circle at top, #171d29 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      line-height: 1.4;
+    }
+
+    .app-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+      flex-shrink: 0;
+    }
+
+    .status-badge[data-state="connected"] {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .status-badge[data-state="connected"] .status-dot {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    .status-badge[data-state="reconnecting"] {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .status-badge[data-state="reconnecting"] .status-dot {
+      background: var(--warn);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .status-badge[data-state="disconnected"] {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .primary-btn {
+      width: 100%;
+      min-height: 54px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .primary-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.985);
+    }
+
+    .primary-btn:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: 2px;
+    }
+
+    .primary-btn[data-active="true"] {
+      background: var(--danger);
+    }
+
+    .primary-btn[data-active="true"]:hover {
+      background: var(--danger-hover);
+    }
+
+    .control-block {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .volume-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+
+    .volume-header label {
+      font-weight: 500;
+    }
+
+    .volume-value {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .metric {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .metric-value {
+      margin-top: 4px;
+      font-size: 1rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-wide {
+      grid-column: span 2;
+    }
+
+    .device-name {
+      font-size: 0.85rem;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .notice {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    .notice[data-kind="warn"] {
+      color: #fde68a;
+    }
+
+    .notice[data-kind="error"] {
+      color: #fca5a5;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-card">
+    <header>
+      <div class="title-group">
+        <h1>USB Audio Streamer</h1>
+        <p>PC Windows &rarr; Smartphone via USB</p>
+      </div>
+      <div id="statusBadge" class="status-badge" data-state="disconnected" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="statusText">Desconectado</span>
+      </div>
+    </header>
+
+    <button id="toggleBtn" class="primary-btn" type="button" data-active="false">
+      Iniciar Áudio
+    </button>
+
+    <section class="control-block" aria-label="Controle de volume">
+      <div class="volume-header">
+        <label for="volumeSlider">Volume local</label>
+        <span id="volumeValue" class="volume-value">100%</span>
+      </div>
+      <input
+        id="volumeSlider"
+        type="range"
+        min="0"
+        max="150"
+        value="100"
+        step="1"
+        aria-describedby="volumeValue"
+      />
+    </section>
+
+    <section class="telemetry-grid" aria-label="Telemetria do fluxo de áudio">
+      <div class="metric">
+        <div class="metric-label">Taxa de amostragem</div>
+        <div id="sampleRateValue" class="metric-value">-- Hz</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Buffer atual</div>
+        <div id="bufferValue" class="metric-value">-- ms</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Formato / Canais</div>
+        <div id="formatValue" class="metric-value">--</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Underruns / Quedas</div>
+        <div id="healthValue" class="metric-value">0 / 0</div>
+      </div>
+      <div class="metric metric-wide">
+        <div class="metric-label">Dispositivo de origem</div>
+        <div id="deviceValue" class="metric-value device-name">Aguardando handshake...</div>
+      </div>
+    </section>
+
+    <p id="noticeText" class="notice" aria-live="polite">
+      Toque em &ldquo;Iniciar Áudio&rdquo; para desbloquear a reprodução no navegador.
+    </p>
+  </main>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

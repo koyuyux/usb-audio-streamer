@@ -1,0 +1,5 @@
+# PC-to-Phone USB Audio Streamer
+PyAudioWPatch>=0.2.12.6; sys_platform == "win32"
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pytest>=8.0.0
