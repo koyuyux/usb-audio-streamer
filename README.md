@@ -26,39 +26,41 @@ Navegador Android (AudioWorklet + Ring Buffer circular) ◄─────┘
 ## Pré-requisitos
 
 - **Windows 10 ou 11** com saída de áudio ativa.
-- **Python 3.10+**.
-- **Android Platform-Tools (`adb`)** disponível no `PATH` (opcional se você executar o túnel manualmente, mas recomendado para automação).
+- **Python 3.10+** (`winget install Python.Python.3.13`).
+- **Android Platform-Tools (`adb`)** (`winget install Google.PlatformTools`). O `start.bat` detecta automaticamente a instalação do WinGet.
 - Cabo USB de dados conectado ao smartphone Android.
 
 ---
 
-## 1. Criar ambiente virtual (`venv`) e instalar dependências
+## 1. Baixar o projeto e instalar dependências
 
-Abra o PowerShell na pasta `usb-audio-streamer`:
+Clone o repositório (ou baixe o ZIP pelo GitHub e extraia a pasta):
+
+```powershell
+git clone https://github.com/koyuyux/usb-audio-streamer.git
+cd usb-audio-streamer
+```
+
+Crie o ambiente virtual (`.venv`) e instale as dependências:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
-
-> **Dica:** Se o PowerShell bloquear a execução de scripts, rode uma vez:
-> ```powershell
-> Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-> ```
 
 ---
 
 ## 2. Ativar a Depuração USB no Android
 
-1. No celular, abra **Configurações → Sobre o telefone**.
-2. Toque **7 vezes** em **Número da versão** (ou *Número da compilação*) até ativar as **Opções do desenvolvedor**.
-3. Volte em **Configurações → Sistema → Opções do desenvolvedor** (o caminho pode variar conforme o fabricante).
-4. Ative **Depuração USB**.
-5. Conecte o celular ao PC com o cabo USB.
-6. Ao aparecer o pop-up **"Permitir depuração USB?"**, marque **"Sempre permitir neste computador"** e toque em **Permitir**.
-7. (Opcional) Confirme no terminal que o dispositivo aparece como `device`:
+1. Desbloqueie as **Opções do desenvolvedor** tocando **7 vezes** seguidas em:
+   - **Samsung:** Configurações → **Sobre o telefone** → **Informações do software** → **Número de compilação**
+   - **Xiaomi / Redmi / POCO:** Configurações → **Sobre o telefone** → **Versão do OS** (ou *MIUI*)
+   - **Motorola / Pixel / Android puro:** Configurações → **Sobre o telefone** → **Número da versão**
+2. Abra as **Opções do desenvolvedor** (use a lupa de busca das Configurações e procure por `depuração usb` se não aparecer de primeira) e ative **Depuração USB**.
+3. Conecte o celular ao PC com o cabo USB.
+4. Ao aparecer o pop-up **"Permitir depuração USB?"**, marque **"Sempre permitir neste computador"** e toque em **Permitir**.
+5. (Opcional) Confirme no terminal que o dispositivo aparece como `device`:
    ```powershell
    adb devices
    ```
