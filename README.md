@@ -67,7 +67,13 @@ pip install -r requirements.txt
 
 ## 3. Executar o projeto
 
-Com o `venv` ativado:
+### Opção rápida (1 clique no Windows)
+Dê **duplo clique em `start.bat`**. Ele automaticamente:
+1. Adiciona o `adb` instalado pelo WinGet ao `PATH` (se ainda não estiver).
+2. Encerra qualquer instância anterior usando a porta `8080` (reinício limpo ao trocar de celular).
+3. Inicia o servidor e ativa o túnel `adb reverse tcp:8080 tcp:8080`.
+
+### Opção manual (com `venv` ativado)
 
 ```powershell
 python -m src.main
@@ -136,19 +142,23 @@ pytest -v
 
 ```text
 usb-audio-streamer/
+├── .gitignore                # Ignora .venv, cache e arquivos temporários
+├── LICENSE                   # Licença MIT
 ├── README.md                 # Instruções de instalação, setup do ADB e uso
 ├── requirements.txt          # Dependências do projeto
+├── start.bat                 # Atalho 1-clique (ADB automático + reinício limpo)
 ├── src/
 │   ├── __init__.py
 │   ├── main.py               # Ponto de entrada (CLI + inicialização do servidor)
 │   ├── config.py             # Dataclasses de configuração (porta, buffer, dispositivo)
-│   ├── audio_capture.py      # Abstração do WASAPI Loopback com PyAudioWPatch
+│   ├── audio_capture.py      # Abstração do WASAPI Loopback com downmix automático
 │   ├── adb_manager.py        # Automação e validação do túnel `adb reverse`
 │   ├── server.py             # Rotas HTTP e endpoint WebSocket
 │   └── static/
-│       ├── index.html        # Interface web para o smartphone
-│       ├── app.js            # Lógica de conexão WebSocket e controles
-│       └── pcm-processor.js  # AudioWorkletProcessor com ring buffer para reprodução
+│       ├── index.html        # Interface web responsiva (tema claro/escuro)
+│       ├── app.js            # Lógica WebSocket, controles, VU meter e tema
+│       ├── pcm-processor.js  # AudioWorkletProcessor com ring buffer circular
+│       └── lion-mascot.jpg   # Mascote da interface
 └── tests/
-    └── test_config.py        # Testes unitários (configurações, ADB e drop-oldest)
+    └── test_config.py        # Testes unitários (configurações, ADB, downmix e fila)
 ```
