@@ -157,23 +157,25 @@ class PcmRingBufferProcessor extends AudioWorkletProcessor {
     this.streamSampleRate = sampleRate;
     this.streamChannels = 2;
     this.sampleFormat = "int16";
-
-    // Janela padrão de baixa latência: pré-buffer ~45ms, alvo ~55ms, teto ~140ms.
-    this.prebufferFrames = Math.round(sampleRate * 0.045);
-    this.targetFrames = Math.round(sampleRate * 0.055);
-    this.maxFrames = Math.round(sampleRate * 0.14);
-    this.ringCapacityFrames = Math.round(sampleRate * 0.5);
+    this._configureBufferWindow(sampleRate);
 
     this.ringBuffer = new PcmRingBuffer(this.ringCapacityFrames, this.streamChannels);
     this.isPrimed = false;
     this.underrunCount = 0;
-    this.lastSamples = [0, 0];
     this.peakLevel = 0;
 
     this.framesSinceReport = 0;
-    this.reportIntervalFrames = Math.max(128, Math.round(sampleRate * 0.15));
+    this.reportIntervalFrames = Math.max(128, Math.round(sampleRate * 0.12));
 
     this.port.onmessage = (event) => this._handleMessage(event.data);
+  }
+
+  _configureBufferWindow(rate) {
+    // Janela calibrada para cabo USB (adb reverse): pré-buffer 25ms, alvo 35ms, teto 90ms.
+    this.prebufferFrames = Math.round(rate * 0.025);
+    this.targetFrames = Math.round(rate * 0.035);
+    this.maxFrames = Math.round(rate * 0.09);
+    this.ringCapacityFrames = Math.round(rate * 0.3);
   }
 
   _handleMessage(msg) {
@@ -185,12 +187,8 @@ class PcmRingBufferProcessor extends AudioWorkletProcessor {
       this.streamSampleRate = Number(msg.sampleRate) || sampleRate;
       this.streamChannels = Math.max(1, Math.min(2, Number(msg.channels) || 2));
       this.sampleFormat = msg.sampleFormat === "float32" ? "float32" : "int16";
-
-      this.prebufferFrames = Math.round(this.streamSampleRate * 0.045);
-      this.targetFrames = Math.round(this.streamSampleRate * 0.055);
-      this.maxFrames = Math.round(this.streamSampleRate * 0.14);
-      this.ringCapacityFrames = Math.round(this.streamSampleRate * 0.5);
-      this.reportIntervalFrames = Math.max(128, Math.round(sampleRate * 0.15));
+      this._configureBufferWindow(this.streamSampleRate);
+      this.reportIntervalFrames = Math.max(128, Math.round(sampleRate * 0.12));
 
       this.ringBuffer = new PcmRingBuffer(this.ringCapacityFrames, this.streamChannels);
       this.isPrimed = false;
@@ -201,7 +199,6 @@ class PcmRingBufferProcessor extends AudioWorkletProcessor {
     if (msg.type === "reset") {
       this.ringBuffer.clear();
       this.isPrimed = false;
-      this.lastSamples = [0, 0];
       return;
     }
 
@@ -262,7 +259,6 @@ class PcmRingBufferProcessor extends AudioWorkletProcessor {
           channelData[framesRead + i] = last * (1.0 - (i + 1) / fadeLen);
         }
       }
-      this.lastSamples[ch] = channelData[outFrames - 1] || 0;
     }
 
     if (framesRead < outFrames) {

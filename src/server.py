@@ -6,7 +6,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +31,6 @@ class ClientSubscription:
     queue: asyncio.Queue[bytes]
     dropped_chunks: int = 0
     sent_chunks: int = 0
-    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 class AudioBroadcaster:

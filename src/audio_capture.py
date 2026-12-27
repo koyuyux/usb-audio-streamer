@@ -76,49 +76,55 @@ def _downmix_to_stereo(
 ) -> bytes:
     """Reduz áudio multicanal (ex.: 5.1 / 7.1) para estéreo interleaved (FL/FR).
 
-    Dispositivos WASAPI Loopback em modo compartilhado exigem abertura com o
-    número nativo de canais. Quando há mais de 2 canais, fazemos downmix
-    leve para estéreo preservando compatibilidade com o cliente Web.
+    Usa fatiamento strided de ``array.array`` (executado em C) e buffer
+    pré-alocado para reduzir latência e jitter no callback de alta prioridade.
     """
     if capture_channels <= 2:
         return in_data
 
-    typecode = "h" if sample_format == "int16" else "f"
+    is_int16 = sample_format == "int16"
+    typecode = "h" if is_int16 else "f"
     src = array.array(typecode)
     src.frombytes(in_data)
-    total_frames = len(src) // capture_channels
-    if total_frames <= 0:
+    if len(src) < capture_channels:
         return b""
 
-    dst = array.array(typecode, [0]) * (total_frames * 2)
-    # Em layouts Windows padrão (5.1/7.1): 0=FL, 1=FR, 2=FC
-    has_center = capture_channels >= 3
-    if sample_format == "int16":
-        for f in range(total_frames):
-            base = f * capture_channels
-            left = src[base]
-            right = src[base + 1]
-            if has_center:
-                center = int(src[base + 2] * 0.7071)
-                left = max(-32768, min(32767, left + center))
-                right = max(-32768, min(32767, right + center))
-            out_base = f * 2
-            dst[out_base] = left
-            dst[out_base + 1] = right
-    else:
-        for f in range(total_frames):
-            base = f * capture_channels
-            left = src[base]
-            right = src[base + 1]
-            if has_center:
-                center = src[base + 2] * 0.7071
-                left = max(-1.0, min(1.0, left + center))
-                right = max(-1.0, min(1.0, right + center))
-            out_base = f * 2
-            dst[out_base] = left
-            dst[out_base + 1] = right
+    fl = src[0::capture_channels]
+    fr = src[1::capture_channels]
+    frame_count = len(fl)
 
-    return dst.tobytes()
+    if capture_channels < 3:
+        dst = array.array(typecode, [0]) * (frame_count * 2)
+        dst[0::2] = fl
+        dst[1::2] = fr
+        return dst.tobytes()
+
+    fc = src[2::capture_channels]
+    out: list[int] | list[float]
+    if is_int16:
+        out_i = [0] * (frame_count * 2)
+        idx = 0
+        for left, right, center in zip(fl, fr, fc):
+            ct = int(center * 0.7071)
+            lv = left + ct
+            rv = right + ct
+            out_i[idx] = -32768 if lv < -32768 else (32767 if lv > 32767 else lv)
+            out_i[idx + 1] = -32768 if rv < -32768 else (32767 if rv > 32767 else rv)
+            idx += 2
+        out = out_i
+    else:
+        out_f = [0.0] * (frame_count * 2)
+        idx = 0
+        for left, right, center in zip(fl, fr, fc):
+            ct = center * 0.7071
+            lv = left + ct
+            rv = right + ct
+            out_f[idx] = -1.0 if lv < -1.0 else (1.0 if lv > 1.0 else lv)
+            out_f[idx + 1] = -1.0 if rv < -1.0 else (1.0 if rv > 1.0 else rv)
+            idx += 2
+        out = out_f
+
+    return array.array(typecode, out).tobytes()
 
 
 def _sample_format_to_pa_constant(pyaudio_mod: Any, sample_format: SampleFormat) -> int:
@@ -235,7 +241,6 @@ class AudioCapture:
     def __init__(self, config: AudioConfig) -> None:
         self._config = config
         self._lock = threading.Lock()
-        self._pyaudio_mod: Any | None = None
         self._pa: Any | None = None
         self._stream: Any | None = None
         self._metadata: AudioStreamMetadata | None = None
@@ -327,7 +332,6 @@ class AudioCapture:
                     start=True,
                 )
 
-                self._pyaudio_mod = pyaudio_mod
                 self._pa = pa
                 self._stream = stream
                 self._metadata = metadata

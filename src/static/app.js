@@ -131,7 +131,7 @@
     const level = Math.max(0, Math.min(1, Number(peakLevel) || 0));
     meterFill.style.transform = `scaleX(${level.toFixed(3)})`;
 
-    const bufRatio = Math.max(0, Math.min(1, (Number(bufferedMs) || 0) / 140));
+    const bufRatio = Math.max(0, Math.min(1, (Number(bufferedMs) || 0) / 90));
     bufferFill.style.transform = `scaleX(${bufRatio.toFixed(3)})`;
 
     const drops = (Number(underruns) || 0) + (Number(overflows) || 0);
